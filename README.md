@@ -8,7 +8,7 @@ A mobile-first vegetable delivery PWA for a fictional single-store business in G
 | MandiKart Partner | `/admin` | `admin.html` | Owner console for orders, stock, mandi, riders, payments, reports |
 | MandiKart Rider | `/delivery` | `delivery.html` | Delivery app for assigned jobs, live location, handoff OTP, earnings |
 
-Each platform has its own login, shell, branding, install manifest, and role guard. A customer account cannot open the owner console or rider app, and staff accounts cannot shop as customers. The shared Supabase project keeps orders, users, and stock in sync.
+Each platform has its own login, shell, branding and role guard. The storefront and rider app are installable PWAs; the owner console is browser-only. A customer account cannot open the owner console or rider app, and staff accounts cannot shop as customers. The shared Supabase project keeps orders, users, and stock in sync.
 
 The UI is React, TypeScript, Vite, Tailwind CSS, React Router and `vite-plugin-pwa`. Supabase provides email/password authentication, Postgres data, RLS access control, and server-side checkout/delivery RPCs.
 
@@ -139,7 +139,7 @@ Passwords can be changed by the owner from **Delivery employees** for riders. Cu
 - At checkout the customer can pin the exact delivery spot on a map, search an address, or use their current location. The rider's live position appears on the tracking map while the order is out for delivery. If maps are unavailable, the saved address text and a Google Maps link are shown instead.
 - Online payments create the Razorpay order from the Edge Function and verify the signature before the order is marked paid. Cancelling or failing the gateway leaves the order pending with a **Pay now** retry; COD is unchanged.
 - The storefront currently sells vegetables only. The soya and meat categories remain in the database as inactive shelves, and their sample products are archived; `202611220001_vegetables_only.sql` applies this to existing projects.
-- The storefront is an installable PWA. On Android/Chrome, tapping the install banner opens the browser's native install prompt; on iOS, the banner explains Safari's Share > Add to Home Screen flow.
+- The storefront and rider app are installable PWAs. On Android/Chrome, tapping the install banner opens the browser's native install prompt; on iOS, the banner explains Safari's Share > Add to Home Screen flow. The owner console is intentionally not installable.
 - The owner manages products, stock, mandi purchases, orders, rider assignment, delivery employees, customers, payment verification, expenses, reports, and store/delivery settings. Product photos can be uploaded from the product form (drag and drop) to the public `products` bucket, or chosen from the bundled sample photos.
 - Packing an order auto-assigns the least busy on-duty rider. The owner can also auto-assign every packed order from the delivery board, pick a rider manually, or change the rider until the rider confirms pickup. Riders whose duty toggle is off never receive automatic assignments.
 - A delivery partner can be pre-assigned before the order is confirmed or packed. The rider is stored on the order, the customer-facing status stays unchanged, and the order becomes `assigned` when it is packed.
@@ -193,7 +193,7 @@ npm run smoke
 
 ## Running the three platforms
 
-For separate installs and separate sessions, run each platform on its own port/origin:
+For separate apps and separate sessions, run each platform on its own port/origin:
 
 ```bash
 npm run dev:customer   # http://localhost:5173/
@@ -209,9 +209,9 @@ npm run dev:rider      # http://localhost:5175/delivery
 
 `npm run dev` still serves all three paths on `http://localhost:5173` if you only need one server.
 
-Because each platform runs on its own origin, the browser installs it as a separate app, and each app keeps its own Supabase auth session (`sabzi-auth-customer`, `sabzi-auth-admin`, `sabzi-auth-delivery`). Signing into the owner console never signs the same browser into the customer storefront or rider app.
+Because the storefront and rider app run on their own origins, the browser installs each as a separate app. All three platforms keep their own Supabase auth session (`sabzi-auth-customer`, `sabzi-auth-admin`, `sabzi-auth-delivery`). Signing into the owner console never signs the same browser into the customer storefront or rider app.
 
-Each platform also has its own install manifest (`manifest.webmanifest`, `manifest-admin.webmanifest`, `manifest-rider.webmanifest`) and service worker.
+The storefront and rider app have their own install manifests (`manifest.webmanifest`, `manifest-rider.webmanifest`) and service workers. The owner console has no manifest or service worker and runs as a normal browser workspace.
 
 The build emits three entries: `dist/index.html`, `dist/admin.html`, and `dist/delivery.html`. If you deploy all three on one origin instead of separate ports/subdomains, add these rewrites so deep links boot the right app:
 
@@ -278,13 +278,13 @@ Netlify provisions HTTPS automatically. The owner and rider apps keep their `/ad
 
 If email confirmation or password recovery is enabled in Supabase, set **Authentication > URL Configuration > Site URL** to the customer site and add the owner and rider origins to **Redirect URLs**. The demo uses confirmation off, so this is not required for password sign-in.
 
-### 6. Install each app
+### 6. Install the customer and rider apps
 
-Open each site on the phone and install it from the browser menu. The three origins install as three separate apps with their own icon, name, manifest, service worker, and Supabase session.
+Open the customer site and the rider site on the phone and install each from the browser menu. They install as two separate apps with their own name, manifest, service worker, start URL and Supabase session. The owner console is used in the browser and is not installable.
 
 ### One-site alternative
 
-To host everything on one domain instead, use one Netlify site with the default build command `npm run build` (or `npm run build:combined`) and publish directory `dist`. The storefront is at `/`, the owner console at `/admin`, and the rider app at `/delivery`. `public/_redirects` already contains the path rules. Three sites are still recommended for separate install identities and independent deploys.
+To host everything on one domain instead, use one Netlify site with the default build command `npm run build` (or `npm run build:combined`) and publish directory `dist`. The storefront is at `/`, the owner console at `/admin`, and the rider app at `/delivery`. `public/_redirects` already contains the path rules. Three sites are still recommended for separate origins, sessions and independent deploys; only the customer and rider sites are installable.
 
 ### Netlify CLI
 

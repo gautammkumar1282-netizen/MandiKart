@@ -1,5 +1,6 @@
 {
   "name": "MandiKart Rider - Delivery App",
+  "id": "/delivery/",
   "short_name": "MandiKart Rider",
   "description": "MandiKart delivery app for assigned jobs, live location sharing, handoff OTPs and earnings.",
   "theme_color": "#0a2a17",

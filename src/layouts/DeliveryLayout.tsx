@@ -10,6 +10,7 @@ import {
   Wallet,
 } from 'lucide-react'
 import { Logo } from '../components/ui/Logo'
+import { InstallPrompt } from '../components/customer/InstallPrompt'
 import { useAuth } from '../context/AuthContext'
 import { useData } from '../context/DataContext'
 import { useFeedback } from '../components/ui/Feedback'
@@ -192,6 +193,13 @@ export function DeliveryLayout() {
       >
         <Phone className="h-5 w-5" />
       </a>
+
+      <InstallPrompt
+        appName="MandiKart Rider"
+        description="Install the rider app for assigned jobs, live location and handoff OTPs."
+        dismissKey="sabzi.install-prompt-rider-dismissed.v1"
+        raised
+      />
 
       <div className="pointer-events-none fixed bottom-20 left-1/2 z-20 hidden -translate-x-1/2 lg:block">
         <span className="flex items-center gap-1.5 rounded-full border border-line bg-white/90 px-3 py-1 text-[10px] text-muted shadow-sm">
