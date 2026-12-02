@@ -1,0 +1,32 @@
+# One repository, three Netlify sites.
+#
+# Set the build command per site in Netlify:
+#   customer storefront -> npm run build:customer
+#   owner console       -> npm run build:admin
+#   rider app           -> npm run build:rider
+#
+# Each of those builds writes the correct SPA fallback to dist/_redirects.
+# The default `npm run build` is the one-site option (/, /admin, /delivery)
+# and uses public/_redirects.
+
+[build]
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "22"
+
+# A new deploy must be able to take over from the previous service worker.
+[[headers]]
+  for = "/sw.js"
+  [headers.values]
+    Cache-Control = "no-cache"
+
+[[headers]]
+  for = "/admin-sw.js"
+  [headers.values]
+    Cache-Control = "no-cache"
+
+[[headers]]
+  for = "/delivery-sw.js"
+  [headers.values]
+    Cache-Control = "no-cache"

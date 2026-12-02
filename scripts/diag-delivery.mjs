@@ -1,0 +1,15 @@
+import { chromium } from 'playwright-core'
+const browser = await chromium.launch({ headless: true, args: ['--no-sandbox'] })
+const page = await browser.newPage()
+const errors = []
+page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()) })
+page.on('pageerror', (e) => errors.push(`PAGEERROR: ${e.message}`))
+await page.goto('http://localhost:5173/delivery/login', { waitUntil: 'domcontentloaded' })
+await page.getByLabel(/email/i).fill('ravi@demo.sabzi.test')
+await page.getByLabel(/^Password/).fill('rider123')
+await page.getByRole('button', { name: 'Open delivery workspace' }).click()
+await page.waitForTimeout(5000)
+console.log('URL:', page.url())
+console.log('BODY:', (await page.locator('body').innerText()).slice(0, 500))
+console.log('ERRORS:', errors)
+await browser.close()
