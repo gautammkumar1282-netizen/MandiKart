@@ -381,7 +381,7 @@ export function CheckoutPaymentPage() {
           <p className="mt-2 text-center text-[10px] leading-relaxed text-muted">
             {online
               ? 'The order is saved first, then Razorpay opens. Payment is verified on the server.'
-              : 'Placing the order saves it to Supabase. No payment is taken on this screen.'}
+              : 'No payment is taken on this screen. Pay cash when your order arrives.'}
           </p>
         </aside>
       </div>

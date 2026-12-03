@@ -67,7 +67,7 @@ export function DeliveryProfilePage() {
   async function handleSignOut() {
     const ok = await confirm({
       title: 'Sign out of the delivery workspace?',
-      description: 'Your jobs and status stay available in Supabase when you sign in again.',
+      description: 'Your jobs and status stay available when you sign in again.',
       confirmLabel: 'Sign out',
     })
     if (!ok) return
@@ -146,8 +146,8 @@ export function DeliveryProfilePage() {
 
           <Card className="p-4">
             <h2 className="text-sm font-bold text-ink">Account controls</h2>
-            <div className="mt-2 flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-[11px] leading-relaxed text-amber-950">
-              <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0" />
+            <div className="mt-2 flex items-start gap-2 rounded-xl border border-line bg-cream p-3 text-[11px] leading-relaxed text-muted">
+              <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-brand-700" />
               Rider details and pay settings can only be changed by
               the store owner in the admin workspace.
             </div>

@@ -13,6 +13,12 @@ function json(body: unknown, status = 200) {
   })
 }
 
+const RIDER_EMAIL_DOMAIN = 'rider.mandikart.app'
+
+function riderEmail(phone: string): string {
+  return `${phone.replace(/\D/g, '')}@${RIDER_EMAIL_DOMAIN}`
+}
+
 function requiredString(value: unknown, label: string): string {
   if (typeof value !== 'string' || !value.trim()) throw new Error(`${label} is required.`)
   return value.trim()
@@ -52,21 +58,18 @@ Deno.serve(async (req) => {
     const name = requiredString(body.name, 'Employee name')
     const phone = requiredString(body.phone, 'Phone')
     const vehicle = typeof body.vehicle === 'string' ? body.vehicle.trim() : ''
-    const email = typeof body.email === 'string' ? body.email.trim().toLowerCase() : ''
     const password = typeof body.password === 'string' ? body.password : ''
     const isActive = Boolean(body.isActive)
     const isOnDuty = isActive && Boolean(body.isOnDuty)
     const payModel = requiredString(body.payModel, 'Pay model')
     const payRate = Number(body.payRate)
+    const email = riderEmail(phone)
 
     if (!/^[6-9][0-9]{9}$/.test(phone)) throw new Error('Enter a valid 10-digit mobile number.')
     if (!['per_delivery', 'fixed_salary', 'commission'].includes(payModel)) {
       throw new Error('Choose a valid pay model.')
     }
     if (!Number.isFinite(payRate) || payRate < 0) throw new Error('Pay rate cannot be negative.')
-    if (!id && (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))) {
-      throw new Error('Enter a valid email address for the rider login.')
-    }
     if (!id && password.length < 6) throw new Error('Set a password of at least 6 characters.')
     if (password && password.length < 6) throw new Error('Use at least 6 characters for the password.')
 
@@ -96,10 +99,10 @@ Deno.serve(async (req) => {
       }
 
       const authPatch: Record<string, unknown> = {
+        email,
         email_confirm: true,
         user_metadata: { full_name: name, phone },
       }
-      if (email) authPatch.email = email
       if (password) authPatch.password = password
       const { error: authError } = await admin.auth.admin.updateUserById(userId, authPatch)
       if (authError) throw new Error(authError.message)
@@ -109,7 +112,7 @@ Deno.serve(async (req) => {
         .update({
           full_name: name,
           phone,
-          email: email || null,
+          email,
           is_active: isActive,
         })
         .eq('id', userId)

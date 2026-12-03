@@ -454,7 +454,7 @@ export function AdminProductFormPage() {
             </Button>
           </div>
           <p className="px-1 text-[10px] leading-relaxed text-muted">
-            Product changes save immediately to Supabase. Uploaded photos are stored in the public
+            Product changes save immediately. Uploaded photos are stored in the public
             products bucket; stock photos come from the app's public assets.
           </p>
         </aside>

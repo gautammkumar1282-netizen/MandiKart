@@ -127,7 +127,7 @@ export function LoginPage() {
         </Link>
       </p>
       <p className="mt-4 text-center text-[10px] leading-relaxed text-muted">
-        Authentication and account data are stored securely in Supabase.
+        Your account is protected with secure sign-in.
       </p>
     </div>
   )

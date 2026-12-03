@@ -93,7 +93,7 @@ export function AdminLayout() {
   async function handleLogout() {
     const ok = await confirm({
       title: 'Sign out of the owner workspace?',
-      description: 'Your store data stays in Supabase.',
+      description: 'Your store data stays private and backed up.',
       confirmLabel: 'Sign out',
     })
     if (!ok) return
@@ -193,7 +193,7 @@ export function AdminLayout() {
             </button>
           </div>
           <p className="mt-3 flex items-center gap-1 px-1 text-[9px] text-white/35">
-            <ReceiptText className="h-3 w-3" /> Owner workspace · synced with Supabase
+            <ReceiptText className="h-3 w-3" /> Owner workspace · live
           </p>
         </div>
       </>

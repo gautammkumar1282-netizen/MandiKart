@@ -35,6 +35,7 @@ export function ProfilePage() {
   const { confirm, toast } = useFeedback()
   const navigate = useNavigate()
   const { canInstall, installed, isIos, install } = useInstallPrompt()
+  const [installing, setInstalling] = useState(false)
 
   const customer = session ? customers.find((entry) => entry.id === session.userId) : undefined
   const customerOrders = useMemo(
@@ -93,6 +94,20 @@ export function ProfilePage() {
     await logout()
     toast.info('Signed out.')
     navigate('/')
+  }
+
+  async function handleInstall() {
+    if (!canInstall || installing) return
+    setInstalling(true)
+    const outcome = await install()
+    setInstalling(false)
+    if (outcome === 'accepted') {
+      toast.success('MandiKart is installing on this device.')
+    } else if (outcome === 'dismissed') {
+      toast.info('Install cancelled. You can install any time from the browser menu.')
+    } else {
+      toast.info('Open the browser menu and choose Install app or Add to Home screen.')
+    }
   }
 
   return (
@@ -201,7 +216,7 @@ export function ProfilePage() {
             {installed ? (
               <Notice tone="success" className="mt-3">MandiKart is installed on this device.</Notice>
             ) : canInstall ? (
-              <Button className="mt-3 w-full" onClick={() => void install()}>
+              <Button className="mt-3 w-full" onClick={() => void handleInstall()} loading={installing}>
                 <Download className="h-4 w-4" /> Install app
               </Button>
             ) : isIos ? (
@@ -210,8 +225,7 @@ export function ProfilePage() {
               </p>
             ) : (
               <p className="mt-3 rounded-xl bg-cream p-3 text-[11px] leading-relaxed text-muted">
-                Your browser has not offered an install prompt. Open the browser menu and choose
-                “Add to Home screen” or “Install app”.
+                Open the browser menu and choose “Install app” or “Add to Home screen”.
               </p>
             )}
           </Card>
@@ -226,11 +240,6 @@ export function ProfilePage() {
               <Phone className="h-3.5 w-3.5" /> Call the store
             </a>
           </Card>
-
-          <Notice tone="warning" title="Account security">
-            Sign-in, profile changes and orders are stored in Supabase. Never share your password or
-            payment details with anyone.
-          </Notice>
         </aside>
       </div>
 

@@ -26,6 +26,9 @@
     "test:e2e": "node scripts/test-e2e-flow.mjs",
     "test:watch": "vitest",
     "seed": "node --env-file=.env.seed scripts/seed-supabase.mjs",
+    "riders:migrate": "node --env-file=.env.seed scripts/migrate-rider-logins.mjs",
+    "auth:email": "node --env-file=.env.seed scripts/configure-auth-email.mjs",
+    "functions:deploy": "npx supabase functions deploy admin-employee && npx supabase functions deploy admin-set-role && npx supabase functions deploy razorpay-create && npx supabase functions deploy razorpay-verify && npx supabase functions deploy razorpay-webhook --no-verify-jwt",
     "smoke": "node scripts/smoke-routes.mjs"
   },
   "dependencies": {

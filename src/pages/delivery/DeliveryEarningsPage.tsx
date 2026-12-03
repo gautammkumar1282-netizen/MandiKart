@@ -142,7 +142,7 @@ export function DeliveryEarningsPage() {
           </Card>
 
           <Notice tone="info" title="Calculated, not paid">
-            These figures are estimates from your Supabase delivery records. The owner settles pay outside this app.
+            These figures are estimates from your delivery records. The owner settles pay outside this app.
           </Notice>
 
           <Card className="p-4">

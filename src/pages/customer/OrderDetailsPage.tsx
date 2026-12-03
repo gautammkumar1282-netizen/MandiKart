@@ -276,8 +276,8 @@ export function OrderDetailsPage() {
           ) : null}
 
           <p className="px-1 text-[10px] leading-relaxed text-muted">
-            Order data is synced with Supabase. Map positions and payment status update from the
-            server, not from this browser.
+            Order status and map positions update live from the
+            store, not from this browser.
           </p>
         </aside>
       </div>
@@ -286,7 +286,7 @@ export function OrderDetailsPage() {
         open={cancelOpen}
         onClose={() => setCancelOpen(false)}
         title="Cancel this order?"
-        description="This updates the Supabase order. Paid orders are marked refund pending; no money moves automatically."
+        description="This cancels the order. Paid orders are marked refund pending; no money moves automatically."
         footer={
           <div className="flex justify-end gap-2">
             <Button variant="secondary" onClick={() => setCancelOpen(false)}>Keep order</Button>

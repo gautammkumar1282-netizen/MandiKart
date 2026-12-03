@@ -75,7 +75,7 @@ export function AdminCustomersPage() {
       <PageHeader
         eyebrow="Business"
         title="Customers"
-        description="Customer accounts synced with Supabase. Open a record to see addresses and order history."
+        description="Customer accounts and order history. Open a record to see saved addresses and past orders."
         actions={<Badge tone="slate">{customers.length} accounts</Badge>}
       />
 

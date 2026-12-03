@@ -8,7 +8,11 @@ async function run(label, loginPath, credentials, openButton, expectPath) {
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()) })
   page.on('pageerror', (e) => errors.push(`PAGEERROR: ${e.message}`))
   await page.goto(`http://localhost:5173${loginPath}`, { waitUntil: 'domcontentloaded' })
-  await page.getByLabel(/email/i).fill(credentials.email)
+  if (credentials.phone) {
+    await page.getByLabel(/mobile number/i).fill(credentials.phone)
+  } else {
+    await page.getByLabel(/email/i).fill(credentials.email)
+  }
   await page.getByLabel(/^Password/).fill(credentials.password)
   await page.getByRole('button', { name: openButton }).click()
   await page.waitForURL(`**${expectPath}`, { timeout: 20000 })
@@ -21,6 +25,6 @@ async function run(label, loginPath, credentials, openButton, expectPath) {
 }
 
 await run('admin', '/admin/login', { email: 'owner@demo.sabzi.test', password: 'admin123' }, 'Open owner workspace', '/admin')
-await run('rider', '/delivery/login', { email: 'ravi@demo.sabzi.test', password: 'rider123' }, 'Open delivery workspace', '/delivery/orders')
+await run('rider', '/delivery/login', { phone: '9000000002', password: 'rider123' }, 'Open delivery workspace', '/delivery/orders')
 
 await browser.close()

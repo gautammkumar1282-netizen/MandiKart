@@ -70,7 +70,7 @@ async function fetchDemoOrders() {
       (await ordersFor('asha@demo.sabzi.test', 'demo123', 'picked_up')) ??
       (await ordersFor('asha@demo.sabzi.test', 'demo123', 'out_for_delivery')),
     admin: await ordersFor('owner@demo.sabzi.test', 'admin123'),
-    delivery: await ordersFor('ravi@demo.sabzi.test', 'rider123', 'assigned'),
+    delivery: await ordersFor('9000000002@rider.mandikart.app', 'rider123', 'assigned'),
   }
 }
 
@@ -263,7 +263,11 @@ async function visit(page, path, expectedText, label) {
 
 async function login(page, path, credentials, submitLabel, expectedPath, expectedText, label) {
   await page.goto(`${baseUrl}${path}`, { waitUntil: 'domcontentloaded' })
-  await page.getByLabel(/email/i).fill(credentials.email)
+  if (credentials.phone) {
+    await page.getByLabel(/mobile number/i).fill(credentials.phone)
+  } else {
+    await page.getByLabel(/email/i).fill(credentials.email)
+  }
   await page.getByLabel(/^Password/).fill(credentials.password)
   await page.getByRole('button', { name: submitLabel }).click()
   await page
@@ -401,7 +405,7 @@ async function run() {
     console.log('\nDelivery workspace')
     const deliveryContext = await browser.newContext({ viewport: { width: 390, height: 844 } })
     const delivery = await deliveryContext.newPage()
-    await login(delivery, '/delivery/earnings', { email: 'ravi@demo.sabzi.test', password: 'rider123' }, 'Open delivery workspace', '/delivery/earnings', 'Earnings', 'delivery')
+    await login(delivery, '/delivery/earnings', { phone: '9000000002', password: 'rider123' }, 'Open delivery workspace', '/delivery/earnings', 'Earnings', 'delivery')
     for (const [path, expected] of [
       ['/delivery/orders', 'Assigned orders'],
       ['/delivery/history', 'Delivery history'],

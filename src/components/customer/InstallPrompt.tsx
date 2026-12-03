@@ -26,10 +26,13 @@ export function InstallPrompt({
   const { canInstall, installed, isIos, install } = useInstallPrompt()
   const [dismissed, setDismissed] = useState(() => dismissedRecently(dismissKey))
   const [ready, setReady] = useState(false)
-  const [showIosHint, setShowIosHint] = useState(false)
+  const [showHint, setShowHint] = useState(false)
   const [installing, setInstalling] = useState(false)
 
-  const eligible = !installed && !dismissed
+  // Never advertise an install that the browser cannot perform. On Android and
+  // desktop the card only appears after Chrome hands us a real install prompt;
+  // iOS has no such API, so it gets the Share-sheet instructions instead.
+  const eligible = !installed && !dismissed && (canInstall || isIos)
 
   useEffect(() => {
     if (!eligible) return
@@ -40,7 +43,7 @@ export function InstallPrompt({
   if (!eligible || !ready) return null
 
   const iosOnly = isIos && !canInstall
-  const showHint = showIosHint || iosOnly
+  const hintVisible = showHint || iosOnly
 
   function dismiss() {
     writeStorage(dismissKey, Date.now())
@@ -50,7 +53,7 @@ export function InstallPrompt({
   async function handleInstall() {
     if (installing) return
     if (!canInstall) {
-      setShowIosHint(true)
+      setShowHint(true)
       return
     }
     setInstalling(true)
@@ -59,7 +62,7 @@ export function InstallPrompt({
     if (outcome === 'accepted') {
       setDismissed(true)
     } else if (outcome === 'unavailable') {
-      setShowIosHint(true)
+      setShowHint(true)
     }
   }
 
@@ -93,7 +96,7 @@ export function InstallPrompt({
           </button>
         </div>
 
-        {showHint ? (
+        {hintVisible ? (
           <p className="mt-2.5 flex items-start gap-1.5 rounded-xl bg-cream p-2.5 text-[11px] leading-relaxed text-ink">
             <Share className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand-700" />
             {isIos ? (
@@ -117,7 +120,7 @@ export function InstallPrompt({
           className="mt-2.5 inline-flex min-h-10 w-full items-center justify-center gap-1.5 rounded-xl bg-brand-700 px-3 text-xs font-bold text-white transition hover:bg-brand-800 disabled:opacity-70"
         >
           <Download className="h-4 w-4" />
-          {installing ? 'Opening install…' : 'Install app'}
+          {installing ? 'Opening install…' : iosOnly ? 'How to install' : 'Install app'}
         </button>
       </div>
     </div>

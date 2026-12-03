@@ -16,6 +16,22 @@
       content="MandiKart Rider delivery app for assigned jobs, live location sharing, handoff OTPs and earnings."
     />
     <title>MandiKart Rider - Delivery App</title>
+    <script>
+      // Capture the install prompt before the React bundle runs so the rider
+      // install button always has a real prompt to open.
+      (function () {
+        window.__mandikartInstallPrompt = null
+        window.addEventListener('beforeinstallprompt', function (event) {
+          event.preventDefault()
+          window.__mandikartInstallPrompt = event
+          window.dispatchEvent(new Event('mandikart:install-available'))
+        })
+        window.addEventListener('appinstalled', function () {
+          window.__mandikartInstallPrompt = null
+          window.dispatchEvent(new Event('mandikart:installed'))
+        })
+      })()
+    </script>
   </head>
   <body>
     <div id="root"></div>

@@ -31,7 +31,7 @@ const demo = [
     role: 'admin',
   },
   {
-    email: 'ravi@demo.sabzi.test',
+    email: '9000000002@rider.mandikart.app',
     password: 'rider123',
     name: 'Ravi Pawar',
     phone: '9000000002',
@@ -43,11 +43,15 @@ function fail(label, error) {
   if (error) throw new Error(`${label}: ${error.message}`)
 }
 
-async function findUser(email) {
+async function findUser(email, phone) {
   for (let page = 1; page <= 20; page += 1) {
     const { data, error } = await admin.auth.admin.listUsers({ page, perPage: 1000 })
     fail('Could not list auth users', error)
-    const user = data.users.find((entry) => entry.email?.toLowerCase() === email)
+    const user = data.users.find(
+      (entry) =>
+        entry.email?.toLowerCase() === email ||
+        (phone && entry.user_metadata?.phone === phone),
+    )
     if (user) return user
     if (data.users.length < 1000) return null
   }
@@ -55,10 +59,11 @@ async function findUser(email) {
 }
 
 async function ensureUser(entry) {
-  const existing = await findUser(entry.email)
+  const existing = await findUser(entry.email, entry.role === 'delivery' ? entry.phone : undefined)
   let id = existing?.id
   if (id) {
     const { error } = await admin.auth.admin.updateUserById(id, {
+      email: entry.email,
       password: entry.password,
       email_confirm: true,
       user_metadata: { full_name: entry.name, phone: entry.phone },
@@ -176,7 +181,7 @@ async function main() {
 
   const customer = await signIn('asha@demo.sabzi.test', 'demo123')
   const owner = await signIn('owner@demo.sabzi.test', 'admin123')
-  const rider = await signIn('ravi@demo.sabzi.test', 'rider123')
+  const rider = await signIn('9000000002@rider.mandikart.app', 'rider123')
   const home = addresses.find((address) => address.label === 'Home')?.id
   const office = addresses.find((address) => address.label === 'Office')?.id
 
@@ -274,7 +279,7 @@ async function main() {
   console.log('Seeded demo users and orders:')
   console.log(`  customer  asha@demo.sabzi.test  / demo123`)
   console.log(`  owner     owner@demo.sabzi.test / admin123`)
-  console.log(`  rider     ravi@demo.sabzi.test  / rider123`)
+  console.log(`  rider     9000000002 / rider123`)
   console.log(`  orders    ${assignedOrder} (assigned), ${deliveredOrder} (delivered), 1 placed`)
 }
 

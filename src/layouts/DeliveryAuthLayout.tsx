@@ -11,7 +11,7 @@ export function DeliveryAuthLayout() {
         subtitle="Rider app"
         backTo={null}
         footerLeft="MandiKart Rider"
-        footerRight="Delivery app · Supabase"
+        footerRight="Delivery app"
       />
       <InstallPrompt
         appName="MandiKart Rider"

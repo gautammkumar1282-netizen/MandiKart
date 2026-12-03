@@ -235,7 +235,7 @@ export function ProductDetailsPage() {
               </h2>
               <p className="mt-1.5 text-xs leading-relaxed text-muted">
                 Every item is weighed and packed at the shop after the order is placed. Prices and
-                stock come from live Supabase inventory.
+                stock are updated live by the store.
               </p>
             </div>
           </div>

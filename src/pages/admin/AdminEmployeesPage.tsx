@@ -30,7 +30,6 @@ import type { DeliveryEmployee, EmployeeInput, PayModel } from '../../types'
 interface EmployeeForm {
   name: string
   phone: string
-  email: string
   vehicle: string
   password: string
   payModel: PayModel
@@ -43,7 +42,6 @@ function emptyForm(): EmployeeForm {
   return {
     name: '',
     phone: '',
-    email: '',
     vehicle: '',
     password: '',
     payModel: 'per_delivery',
@@ -96,7 +94,6 @@ export function AdminEmployeesPage() {
     setForm({
       name: employee.name,
       phone: employee.phone,
-      email: employee.email,
       vehicle: employee.vehicle,
       password: '',
       payModel: employee.payModel,
@@ -123,10 +120,6 @@ export function AdminEmployeesPage() {
       setFormError('Enter a valid 10-digit mobile number.')
       return
     }
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) {
-      setFormError('Enter a valid email address for the rider login.')
-      return
-    }
     if (!form.vehicle.trim()) {
       setFormError('Add the rider vehicle details.')
       return
@@ -142,7 +135,6 @@ export function AdminEmployeesPage() {
     const input: EmployeeInput = {
       name: form.name.trim(),
       phone: normalizePhone(form.phone),
-      email: form.email.trim().toLowerCase(),
       vehicle: form.vehicle.trim(),
       isActive: form.isActive,
       isOnDuty: form.isActive && form.isOnDuty,
@@ -176,7 +168,7 @@ export function AdminEmployeesPage() {
       <PageHeader
         eyebrow="Team"
         title="Delivery employees"
-        description="Manage rider accounts, duty status and pay models. Riders sign in with their own email and password."
+        description="Manage rider accounts, duty status and pay models. Riders sign in with the mobile number and password you assign."
         actions={<Button onClick={openNew}><Plus className="h-4 w-4" /> Add rider</Button>}
       />
 
@@ -288,7 +280,8 @@ export function AdminEmployeesPage() {
           </div>
         )}
         <div className="border-t border-line px-4 py-2.5 text-[10px] text-muted">
-          Rider logins are managed in Supabase Auth. Changing a password does not affect existing orders.
+          Rider sign-in uses the mobile number and password saved here. Changing a password does
+          not affect existing orders.
         </div>
       </Card>
 
@@ -296,7 +289,7 @@ export function AdminEmployeesPage() {
         open={modalOpen}
         onClose={() => setModalOpen(false)}
         title={editing ? `Edit ${editing.name}` : 'Add delivery employee'}
-        description={editing ? 'Update the rider record. Leave the password blank to keep the existing login.' : 'Create a rider account for the delivery workspace.'}
+        description={editing ? 'Update the rider record. Leave the password blank to keep the existing login.' : 'Create a rider login with the mobile number and password below.'}
         footer={
           <div className="flex justify-end gap-2">
             <Button variant="secondary" onClick={() => setModalOpen(false)}>Cancel</Button>
@@ -307,8 +300,17 @@ export function AdminEmployeesPage() {
         <form id="employee-form" onSubmit={handleSave} className="space-y-4" noValidate>
           <div className="grid gap-3 sm:grid-cols-2">
             <Input label="Full name" value={form.name} onChange={(event) => update('name', event.target.value)} leading={<UserRound className="h-4 w-4" />} required />
-            <Input label="Mobile number" type="tel" inputMode="numeric" value={form.phone} onChange={(event) => update('phone', normalizePhone(event.target.value))} leading={<Phone className="h-4 w-4" />} required />
-            <Input label="Login email" type="email" autoComplete="email" value={form.email} onChange={(event) => update('email', event.target.value)} className="sm:col-span-2" required />
+            <Input
+              label="Mobile number (rider login)"
+              type="tel"
+              inputMode="numeric"
+              autoComplete="off"
+              value={form.phone}
+              onChange={(event) => update('phone', normalizePhone(event.target.value))}
+              leading={<Phone className="h-4 w-4" />}
+              hint="The rider signs in with this number."
+              required
+            />
             <Input label="Vehicle" placeholder="Bike / scooter and number" value={form.vehicle} onChange={(event) => update('vehicle', event.target.value)} leading={<Bike className="h-4 w-4" />} className="sm:col-span-2" required />
             <Input
               label={editing ? 'New password (optional)' : 'Login password'}

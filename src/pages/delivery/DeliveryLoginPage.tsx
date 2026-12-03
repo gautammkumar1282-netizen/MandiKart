@@ -1,12 +1,13 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { ArrowRight, KeyRound, Mail } from 'lucide-react'
+import { ArrowRight, KeyRound, Phone } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
 import { useFeedback } from '../../components/ui/Feedback'
 import { usePageTitle } from '../../hooks/usePageTitle'
 import { Button } from '../../components/ui/Button'
 import { Checkbox, Input } from '../../components/ui/Input'
-import { isValidEmail, validatePassword } from '../../lib/validation'
+import { isValidPhone, validatePassword } from '../../lib/validation'
+import { normalizePhone } from '../../lib/utils'
 
 export function DeliveryLoginPage() {
   usePageTitle('Delivery sign in')
@@ -19,7 +20,7 @@ export function DeliveryLoginPage() {
     redirectParam?.startsWith('/delivery') && !redirectParam.startsWith('//') && redirectParam !== '/delivery/login'
       ? redirectParam
       : '/delivery/orders'
-  const [email, setEmail] = useState('')
+  const [phone, setPhone] = useState('')
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
   const [errors, setErrors] = useState<Record<string, string>>({})
@@ -32,14 +33,14 @@ export function DeliveryLoginPage() {
   async function handleSubmit(event: FormEvent) {
     event.preventDefault()
     const nextErrors: Record<string, string> = {}
-    if (!isValidEmail(email)) nextErrors.email = 'Enter a valid email address.'
+    if (!isValidPhone(phone)) nextErrors.phone = 'Enter the 10-digit mobile number assigned to you.'
     const passwordError = validatePassword(password)
     if (passwordError) nextErrors.password = passwordError
     setErrors(nextErrors)
     if (Object.keys(nextErrors).length) return
     setSubmitting(true)
     try {
-      await login({ role: 'delivery', email, password })
+      await login({ role: 'delivery', phone: normalizePhone(phone), password })
       toast.success('Signed in to the delivery workspace.')
       navigate(redirect, { replace: true })
     } catch (error) {
@@ -77,14 +78,15 @@ export function DeliveryLoginPage() {
 
       <form onSubmit={handleSubmit} className="mt-5 space-y-4" noValidate>
         <Input
-          label="Email address"
-          type="email"
-          autoComplete="email"
-          placeholder="rider@example.com"
-          value={email}
-          onChange={(event) => setEmail(event.target.value)}
-          error={errors.email}
-          leading={<Mail className="h-4 w-4" />}
+          label="Mobile number"
+          type="tel"
+          inputMode="numeric"
+          autoComplete="tel"
+          placeholder="10-digit mobile number"
+          value={phone}
+          onChange={(event) => setPhone(normalizePhone(event.target.value))}
+          error={errors.phone}
+          leading={<Phone className="h-4 w-4" />}
           required
         />
         <div>
@@ -108,7 +110,8 @@ export function DeliveryLoginPage() {
       </form>
 
       <p className="mt-4 text-center text-[10px] leading-relaxed text-muted">
-        Delivery accounts are managed by the store owner through Supabase Auth.
+        Use the mobile number and password assigned by the store owner. Contact the store if you
+        cannot sign in.
       </p>
     </div>
   )

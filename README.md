@@ -1,6 +1,6 @@
 # MandiKart
 
-A mobile-first vegetable delivery PWA for a fictional single-store business in Ghaziabad. It runs three separate platforms on one server, all sharing one Supabase project:
+A mobile-first vegetable delivery PWA for a single-store business in Ghaziabad. It runs three separate platforms on one server, all sharing one Supabase project:
 
 | Platform | URL | Entry | Purpose |
 | --- | --- | --- | --- |
@@ -63,7 +63,39 @@ The app also works if the latest migrations are missing: optional columns, table
 
 ## 2. Configure authentication
 
-In **Authentication > Providers > Email**, keep Email enabled and turn **Confirm email** off for the demo so new accounts can sign in immediately. Public signup always creates a `customer`; rider and admin roles are assigned only through the protected Edge Function or the service-role seed script.
+In **Authentication > Providers > Email**, keep Email enabled. For local testing you can turn
+**Confirm email** off so new accounts can sign in immediately; for production keep it on and use the
+branded templates below.
+
+Public signup always creates a `customer`. Rider and admin roles are assigned only through the
+protected Edge Functions or the service-role seed script.
+
+Riders sign in with a **mobile number and password** assigned by the owner. Supabase still uses its
+email/password provider internally, with a private address derived from the mobile number
+(`9000000002@rider.mandikart.app`). The rider never sees or needs an email address. Phone auth does
+not need to be enabled.
+
+### Brand the confirmation and reset emails
+
+The branded templates live in `supabase/templates/`. Local Supabase picks them up from
+`supabase/config.toml`. To apply them to the hosted project, create a personal access token at
+<https://supabase.com/dashboard/account/tokens>, then run:
+
+```bash
+# .env.seed: SUPABASE_ACCESS_TOKEN=sbp_... and optionally SITE_URL=https://your-store.example
+npm run auth:email
+```
+
+This sets the MandiKart sender name, subjects and email bodies. To send from your own domain rather
+than Supabase's shared mailer, also add these to `.env.seed` before running the command:
+
+```dotenv
+SMTP_HOST=smtp.your-provider.com
+SMTP_PORT=587
+SMTP_USER=...
+SMTP_PASS=...
+SMTP_ADMIN_EMAIL=hello@your-domain.com
+```
 
 ## 3. Deploy the Edge Functions
 
@@ -75,7 +107,13 @@ supabase functions deploy razorpay-verify
 supabase functions deploy razorpay-webhook --no-verify-jwt
 ```
 
+Or deploy all five at once with `npm run functions:deploy` after `npx supabase login`.
+
 These functions verify the caller's `admin` profile with the service-role key. Supabase provides `SUPABASE_URL`, `SUPABASE_ANON_KEY`, and `SUPABASE_SERVICE_ROLE_KEY` to deployed functions automatically. Never put the service-role key in the browser or a `VITE_` variable.
+
+If `admin-employee` is not deployed, **Add rider** and rider password changes fail with
+`Requested function was not found`. Deploy it again after pulling changes to
+`supabase/functions/admin-employee/`.
 
 The Razorpay functions stay inactive until these secrets are set with `supabase secrets set`:
 
@@ -123,15 +161,25 @@ Run `supabase/seed.sql` first, then:
 npm run seed
 ```
 
-| Workspace | Email | Password |
+These development accounts exist only after seeding. Real customer accounts are created through the
+storefront, and real rider accounts through **Delivery employees** in the owner console.
+
+| Workspace | Login | Password |
 | --- | --- | --- |
 | Customer | `asha@demo.sabzi.test` | `demo123` |
 | Owner | `owner@demo.sabzi.test` | `admin123` |
-| Delivery | `ravi@demo.sabzi.test` | `rider123` |
+| Delivery | mobile `9000000002` | `rider123` |
 
-The seed script creates the Auth users and profiles, two customer addresses, an on-duty rider, an assigned COD order, a delivered UPI order, and a new placed order. It does not delete existing orders. Sign in with the email and password above.
+The seed script creates the Auth users and profiles, two customer addresses, an on-duty rider, an assigned COD order, a delivered UPI order, and a new placed order. It does not delete existing orders. Sign in with the credentials above.
 
-Passwords can be changed by the owner from **Delivery employees** for riders. Customers update their own name and email from **Account > Profile**.
+Riders sign in with the mobile number and password assigned in **Delivery employees**. The owner can set or reset a rider password there. Customers update their own name and email from **Account > Profile**.
+
+If a project already has riders created with an email address, run the one-time migration after
+deploying the updated `admin-employee` function:
+
+```bash
+npm run riders:migrate
+```
 
 ## Main flows
 
@@ -139,7 +187,10 @@ Passwords can be changed by the owner from **Delivery employees** for riders. Cu
 - At checkout the customer can pin the exact delivery spot on a map, search an address, or use their current location. The rider's live position appears on the tracking map while the order is out for delivery. If maps are unavailable, the saved address text and a Google Maps link are shown instead.
 - Online payments create the Razorpay order from the Edge Function and verify the signature before the order is marked paid. Cancelling or failing the gateway leaves the order pending with a **Pay now** retry; COD is unchanged.
 - The storefront currently sells vegetables only. The soya and meat categories remain in the database as inactive shelves, and their sample products are archived; `202611220001_vegetables_only.sql` applies this to existing projects.
-- The storefront and rider app are installable PWAs. On Android/Chrome, tapping the install banner opens the browser's native install prompt; on iOS, the banner explains Safari's Share > Add to Home Screen flow. The owner console is intentionally not installable.
+- The storefront and rider app are installable PWAs. The install card only appears when the browser
+  has offered a real install prompt, so its button opens the native install flow instead of a dead
+  fallback. On iOS, where no install API exists, the card explains Safari's Share > Add to Home
+  Screen flow. The owner console is intentionally not installable.
 - The owner manages products, stock, mandi purchases, orders, rider assignment, delivery employees, customers, payment verification, expenses, reports, and store/delivery settings. Product photos can be uploaded from the product form (drag and drop) to the public `products` bucket, or chosen from the bundled sample photos.
 - Packing an order auto-assigns the least busy on-duty rider. The owner can also auto-assign every packed order from the delivery board, pick a rider manually, or change the rider until the rider confirms pickup. Riders whose duty toggle is off never receive automatic assignments.
 - A delivery partner can be pre-assigned before the order is confirmed or packed. The rider is stored on the order, the customer-facing status stays unchanged, and the order becomes `assigned` when it is packed.
@@ -166,11 +217,13 @@ npm run lint       # ESLint
 npm run build      # Production build + service worker
 npm run preview    # Preview the production build
 npm run test       # Vitest business-rule tests
-npm run test:db    # Live database stock/costing invariants (uses the demo accounts)
+npm run test:db    # Live database stock/costing invariants (uses the seeded test accounts)
 npm run verify:schema  # Read-only check that the live database has every required table, column, enum value and RPC
 npm run test:e2e   # Full customer -> owner -> rider -> delivered browser flow
-npm run seed       # Seed demo Auth users and orders with .env.seed
-npm run smoke      # Browser smoke test; requires a build, configured Supabase and seeded demo data
+npm run seed       # Seed development Auth users and orders with .env.seed
+npm run riders:migrate  # Move existing riders to mobile-number logins
+npm run auth:email      # Apply MandiKart email templates/sender to hosted Auth
+npm run smoke      # Browser smoke test; requires a build, configured Supabase and seeded data
 ```
 
 `npm run verify:schema` reads the PostgREST schema with the service-role key and exits non-zero when the live database is missing a table, column, enum value, RPC or the public `products` storage bucket. Run it after applying migrations, or before a release, to catch a half-applied SQL script:
@@ -276,7 +329,7 @@ Netlify provisions HTTPS automatically. The owner and rider apps keep their `/ad
 
 ### 5. Supabase auth URLs
 
-If email confirmation or password recovery is enabled in Supabase, set **Authentication > URL Configuration > Site URL** to the customer site and add the owner and rider origins to **Redirect URLs**. The demo uses confirmation off, so this is not required for password sign-in.
+If email confirmation or password recovery is enabled in Supabase, set **Authentication > URL Configuration > Site URL** to the customer site and add the owner and rider origins to **Redirect URLs**. Local development uses confirmation off, so this is not required for password sign-in.
 
 ### 6. Install the customer and rider apps
 
@@ -353,5 +406,5 @@ scripts/
 - Legacy UPI references remain visible for owner reconciliation.
 - Pincode serviceability is a simple allow-list check, not geocoding.
 - The bundled product photos in `public/images` are sample photography; admins can replace them with uploads stored in Supabase Storage.
-- The demo products start with no recorded purchase cost, so reports flag COGS as estimated until the owner records a mandi purchase. Costing then uses the weighted-average landed cost for new orders; historical order items keep the cost snapshot they were placed with.
+- The seeded products start with no recorded purchase cost, so reports flag COGS as estimated until the owner records a mandi purchase. Costing then uses the weighted-average landed cost for new orders; historical order items keep the cost snapshot they were placed with.
 - Realtime subscriptions are not used; data refreshes after mutations and on page load.

@@ -13,6 +13,12 @@ interface InstallState {
   isIos: boolean
 }
 
+declare global {
+  interface Window {
+    __mandikartInstallPrompt?: BeforeInstallPromptEvent | null
+  }
+}
+
 function isStandalone(): boolean {
   if (typeof window === 'undefined') return false
   const navigatorWithStandalone = window.navigator as Navigator & { standalone?: boolean }
@@ -31,11 +37,16 @@ function isIosDevice(): boolean {
   return iphoneOrIpad || ipadOs
 }
 
-// Chrome fires beforeinstallprompt once, often before React has mounted. Keep a
-// single module-level copy of the event so every consumer can reuse it.
+// index.html captures the event before React starts; this is the fallback for
+// environments where the inline script did not run.
 let deferredPrompt: BeforeInstallPromptEvent | null = null
 let installed = isStandalone()
 const subscribers = new Set<() => void>()
+
+function currentPrompt(): BeforeInstallPromptEvent | null {
+  if (typeof window === 'undefined') return null
+  return window.__mandikartInstallPrompt ?? deferredPrompt
+}
 
 function notify(): void {
   for (const subscriber of subscribers) subscriber()
@@ -45,9 +56,17 @@ if (typeof window !== 'undefined') {
   window.addEventListener('beforeinstallprompt', (event) => {
     event.preventDefault()
     deferredPrompt = event as BeforeInstallPromptEvent
+    window.__mandikartInstallPrompt = deferredPrompt
     notify()
   })
   window.addEventListener('appinstalled', () => {
+    deferredPrompt = null
+    window.__mandikartInstallPrompt = null
+    installed = true
+    notify()
+  })
+  window.addEventListener('mandikart:install-available', notify)
+  window.addEventListener('mandikart:installed', () => {
     deferredPrompt = null
     installed = true
     notify()
@@ -56,7 +75,7 @@ if (typeof window !== 'undefined') {
 
 function getState(): InstallState {
   return {
-    canInstall: Boolean(deferredPrompt) && !installed,
+    canInstall: Boolean(currentPrompt()) && !installed,
     installed,
     isIos: !installed && isIosDevice(),
   }
@@ -69,20 +88,35 @@ export function useInstallPrompt() {
     const update = () => setState(getState())
     update()
     subscribers.add(update)
+    const refresh = () => update()
+    window.addEventListener('pageshow', refresh)
+    document.addEventListener('visibilitychange', refresh)
     return () => {
       subscribers.delete(update)
+      window.removeEventListener('pageshow', refresh)
+      document.removeEventListener('visibilitychange', refresh)
     }
   }, [])
 
   const install = useCallback(async (): Promise<InstallOutcome> => {
-    const prompt = deferredPrompt
+    const prompt = currentPrompt()
     if (!prompt) return 'unavailable'
 
     // The event can only be used once, whether the user accepts or dismisses.
     deferredPrompt = null
+    if (typeof window !== 'undefined') window.__mandikartInstallPrompt = null
     try {
       await prompt.prompt()
-      const choice = await prompt.userChoice
+      // A browser can leave userChoice pending if its install bubble is
+      // ignored. Do not leave the button stuck on "Opening install…".
+      const choice = await Promise.race([
+        prompt.userChoice,
+        new Promise<null>((resolve) => window.setTimeout(() => resolve(null), 20_000)),
+      ])
+      if (!choice) {
+        notify()
+        return 'unavailable'
+      }
       if (choice.outcome === 'accepted') installed = true
       notify()
       return choice.outcome

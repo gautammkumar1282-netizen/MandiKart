@@ -188,7 +188,7 @@ export function RegisterPage() {
         </Link>
       </p>
       <p className="mt-4 text-center text-[10px] leading-relaxed text-muted">
-        Account details are stored in Supabase. Use a unique password you do not use elsewhere.
+        Your details are kept private. Use a unique password you do not use elsewhere.
       </p>
     </div>
   )

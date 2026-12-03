@@ -159,7 +159,7 @@ export function OrderConfirmationPage() {
             <DeliveryOtpCard order={order} />
 
             <p className="text-center text-[10px] leading-relaxed text-muted">
-              This order is stored in Supabase. Payment status is updated by the gateway server and the
+              Payment status is updated securely by the payment provider and the
               store — never by the browser alone. Method: {paymentMethodLabel(order.paymentMethod)}.
             </p>
           </div>

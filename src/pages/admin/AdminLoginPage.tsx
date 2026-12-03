@@ -73,7 +73,7 @@ export function AdminLoginPage() {
       <h1 className="mt-2 text-3xl font-extrabold tracking-tight text-ink">Run the store.</h1>
       <p className="mt-2 text-sm leading-relaxed text-muted">
         Manage orders, stock, mandi purchases, riders, payments and reports from one secure
-        Supabase-backed workspace.
+        workspace.
       </p>
 
       <form onSubmit={handleSubmit} className="mt-5 space-y-4" noValidate>
@@ -114,7 +114,7 @@ export function AdminLoginPage() {
       </form>
 
       <p className="mt-4 text-center text-[10px] leading-relaxed text-muted">
-        Authentication and store records are protected by Supabase Auth and row level security.
+        Authentication and store records are protected by role-based access control.
       </p>
     </div>
   )

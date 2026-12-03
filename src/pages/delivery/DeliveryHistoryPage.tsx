@@ -41,7 +41,7 @@ export function DeliveryHistoryPage() {
       <PageHeader
         eyebrow="Your work"
         title="Delivery history"
-        description="Completed deliveries assigned to you, newest first. History is based on your Supabase records."
+        description="Completed deliveries assigned to you, newest first."
         actions={<Badge tone="slate">{orders.filter((order) => order.assignedTo === session?.userId && order.status === 'delivered').length} all time</Badge>}
       />
 

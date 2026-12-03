@@ -83,8 +83,7 @@ export function OrdersPage() {
       )}
 
       <p className="mt-6 rounded-xl border border-dashed border-line bg-cream/60 p-3 text-center text-[10px] leading-relaxed text-muted">
-        Orders shown here are synced with Supabase. Status changes only happen when
-        the store team or rider takes an action, not from a background simulation.
+        Orders shown here update when the store team or rider takes an action.
       </p>
     </div>
   )

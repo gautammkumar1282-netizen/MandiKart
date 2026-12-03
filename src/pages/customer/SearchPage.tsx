@@ -150,7 +150,7 @@ export function SearchPage() {
             <section className="rounded-2xl border border-brand-100 bg-brand-50/60 p-5">
               <div className="flex items-center gap-2">
                 <Sprout className="h-4 w-4 text-brand-700" />
-                <h2 className="text-sm font-bold text-ink">Today’s sample favourites</h2>
+                <h2 className="text-sm font-bold text-ink">Today’s popular picks</h2>
               </div>
               <div className="mt-3 flex flex-wrap gap-2">
                 {products

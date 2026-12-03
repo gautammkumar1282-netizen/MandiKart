@@ -28,6 +28,14 @@ enable_anonymous_sign_ins = false
 enable_signup = true
 enable_confirmations = false
 
+[auth.email.template.confirmation]
+subject = "Confirm your MandiKart account"
+content_path = "./supabase/templates/confirmation.html"
+
+[auth.email.template.recovery]
+subject = "Reset your MandiKart password"
+content_path = "./supabase/templates/recovery.html"
+
 [functions.admin-employee]
 enabled = true
 verify_jwt = true

@@ -3,7 +3,6 @@ import { WifiOff } from 'lucide-react'
 import { CustomerHeader } from '../components/customer/Header'
 import { BottomNav } from '../components/customer/BottomNav'
 import { CustomerFooter } from '../components/customer/Footer'
-import { InstallPrompt } from '../components/customer/InstallPrompt'
 import { useOnlineStatus } from '../hooks/useOnlineStatus'
 import { useRouteScroll } from '../hooks/useRouteScroll'
 
@@ -31,7 +30,6 @@ export function CustomerLayout() {
       </main>
       <CustomerFooter />
       <BottomNav />
-      <InstallPrompt />
     </div>
   )
 }

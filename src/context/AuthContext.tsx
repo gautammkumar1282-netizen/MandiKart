@@ -16,11 +16,15 @@ import {
   isSupabaseConfigured,
 } from '../lib/supabase'
 import * as repo from '../services/supabaseRepository'
+import { riderLoginEmail } from '../lib/riderAuth'
 import type { AuthSession, UserRole } from '../types'
 
 interface LoginInput {
   role: UserRole
-  email: string
+  /** Customer/admin sign-in address. Riders use `phone` instead. */
+  email?: string
+  /** Rider mobile number. Resolved to the private rider login address. */
+  phone?: string
   password: string
 }
 
@@ -134,27 +138,36 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, [])
 
-  const login = useCallback(async ({ role, email, password }: LoginInput): Promise<AuthSession> => {
-    const supabase = getSupabase()
-    if (!supabase) throw new Error('Supabase is not configured.')
-    const { data, error } = await supabase.auth.signInWithPassword({
-      email: email.trim().toLowerCase(),
-      password,
-    })
-    if (error) throw new Error(errorMessage(error, 'Sign in failed.'))
-    const profile = await loadProfile(supabase, data.user.id)
-    if (!profile.is_active) {
-      await supabase.auth.signOut()
-      throw new Error('This account is inactive. Contact the store owner.')
-    }
-    if (profile.role !== role) {
-      await supabase.auth.signOut()
-      throw new Error(`This account is registered as ${profile.role}, not ${role}.`)
-    }
-    const next = sessionFromProfile(profile)
-    setSession(next)
-    return next
-  }, [])
+  const login = useCallback(
+    async ({ role, email, phone, password }: LoginInput): Promise<AuthSession> => {
+      const supabase = getSupabase()
+      if (!supabase) throw new Error('Supabase is not configured.')
+      const address = phone
+        ? riderLoginEmail(phone)
+        : (email ?? '').trim().toLowerCase()
+      if (!address) {
+        throw new Error(role === 'delivery' ? 'Enter your mobile number.' : 'Enter your email address.')
+      }
+      const { data, error } = await supabase.auth.signInWithPassword({
+        email: address,
+        password,
+      })
+      if (error) throw new Error(errorMessage(error, 'Sign in failed.'))
+      const profile = await loadProfile(supabase, data.user.id)
+      if (!profile.is_active) {
+        await supabase.auth.signOut()
+        throw new Error('This account is inactive. Contact the store owner.')
+      }
+      if (profile.role !== role) {
+        await supabase.auth.signOut()
+        throw new Error(`This account is registered as ${profile.role}, not ${role}.`)
+      }
+      const next = sessionFromProfile(profile)
+      setSession(next)
+      return next
+    },
+    [],
+  )
 
   const registerCustomer = useCallback(
     async (input: RegistrationInput): Promise<AuthSession | null> => {

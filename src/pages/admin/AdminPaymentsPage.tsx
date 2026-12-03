@@ -111,8 +111,8 @@ export function AdminPaymentsPage() {
         <StatCard label="Legacy UPI to verify" value={orders.filter((order) => order.paymentMethod === 'upi' && order.paymentStatus === 'pending').length} hint="Old manual transfers" icon={<Smartphone className="h-4 w-4" />} tone="blue" />
       </div>
 
-      <div className="mb-4 flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-[11px] leading-relaxed text-amber-950">
-        <Banknote className="mt-0.5 h-4 w-4 shrink-0" />
+      <div className="mb-4 flex items-start gap-3 rounded-xl border border-line bg-cream p-3.5 text-[11px] leading-relaxed text-muted">
+        <Banknote className="mt-0.5 h-4 w-4 shrink-0 text-brand-700" />
         Recording a payment only changes the order and payment records. Always verify a legacy UPI reference or cash
         handover outside this app first.
       </div>

@@ -22,7 +22,7 @@ export function AuthLayout({
   backTo = '/',
   backLabel = 'Back to the store',
   footerLeft = 'MandiKart',
-  footerRight = 'Secure checkout · Supabase',
+  footerRight = 'Secure checkout',
 }: AuthLayoutProps) {
   useRouteScroll()
   return (
@@ -46,7 +46,7 @@ export function AuthLayout({
             <p className="mt-4 text-sm leading-relaxed text-white/75">{blurb}</p>
             <div className="mt-6 flex items-center gap-2 text-xs text-white/65">
               <ShieldCheck className="h-4 w-4 text-lime-accent" />
-              Accounts and orders are stored securely in Supabase.
+              Your account and orders are kept private and secure.
             </div>
           </div>
           <p className="text-[11px] text-white/40">Rajnagar Extension, Ghaziabad</p>

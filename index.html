@@ -16,6 +16,22 @@
       content="MandiKart delivers fresh vegetables from the mandi to your door. Roz ka fresh, ghar tak! Free delivery on orders over ₹200."
     />
     <title>MandiKart - Fresh Vegetables Delivered</title>
+    <script>
+      // Chrome can fire beforeinstallprompt before the React bundle runs. Capture
+      // it immediately so the install button always has a real prompt to open.
+      (function () {
+        window.__mandikartInstallPrompt = null
+        window.addEventListener('beforeinstallprompt', function (event) {
+          event.preventDefault()
+          window.__mandikartInstallPrompt = event
+          window.dispatchEvent(new Event('mandikart:install-available'))
+        })
+        window.addEventListener('appinstalled', function () {
+          window.__mandikartInstallPrompt = null
+          window.dispatchEvent(new Event('mandikart:installed'))
+        })
+      })()
+    </script>
   </head>
   <body>
     <div id="root"></div>

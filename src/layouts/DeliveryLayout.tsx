@@ -65,7 +65,7 @@ export function DeliveryLayout() {
   async function handleLogout() {
     const ok = await confirm({
       title: 'Sign out of delivery workspace?',
-      description: 'Your active jobs stay available in Supabase when you sign in again.',
+      description: 'Your active jobs stay available when you sign in again.',
       confirmLabel: 'Sign out',
     })
     if (!ok) return

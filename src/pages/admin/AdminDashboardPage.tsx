@@ -359,7 +359,7 @@ export function AdminDashboardPage() {
 
           <div className="flex items-center gap-2 rounded-xl border border-dashed border-line bg-white/60 p-3 text-[10px] leading-relaxed text-muted">
             <Truck className="h-4 w-4 shrink-0 text-brand-700" />
-            Delivery status is updated manually by the store and rider. No background simulation runs.
+            Delivery status updates as the store and rider act.
           </div>
         </div>
       </div>

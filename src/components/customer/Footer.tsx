@@ -15,8 +15,8 @@ export function CustomerFooter() {
           <p className="mt-2 max-w-xs text-sm leading-relaxed text-muted">{settings.tagline}</p>
           <p className="mt-3 max-w-xs text-[11px] leading-relaxed text-muted">
             {isRazorpayConfigured()
-              ? 'Cash on delivery and secure online payments are available. Orders and payment status are stored in Supabase.'
-              : 'Cash on delivery works now. Online payments appear once Razorpay is configured; catalog and orders are stored in Supabase.'}
+              ? 'Cash on delivery and secure online payments are available. Every order is packed fresh and delivered to your door.'
+              : 'Cash on delivery is available on every order. Pay when your fresh vegetables arrive.'}
           </p>
         </div>
 

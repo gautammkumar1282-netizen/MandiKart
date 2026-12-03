@@ -44,7 +44,7 @@ if (!supabaseUrl || !anonKey || !serviceKey) {
 const demo = {
   customer: { email: 'asha@demo.sabzi.test', password: 'demo123' },
   owner: { email: 'owner@demo.sabzi.test', password: 'admin123' },
-  rider: { email: 'ravi@demo.sabzi.test', password: 'rider123' },
+  rider: { phone: '9000000002', password: 'rider123' },
 }
 
 function check(condition, message) {
@@ -107,7 +107,11 @@ async function waitUntil(probe, label, timeout = 30_000, interval = 400) {
 
 async function signIn(page, loginPath, credentials, openLabel, expectedPath) {
   await page.goto(`${baseUrl}${loginPath}`, { waitUntil: 'domcontentloaded' })
-  await page.getByLabel(/email/i).fill(credentials.email)
+  if (credentials.phone) {
+    await page.getByLabel(/mobile number/i).fill(credentials.phone)
+  } else {
+    await page.getByLabel(/email/i).fill(credentials.email)
+  }
   await page.getByLabel(/^Password/).fill(credentials.password)
   await page.getByRole('button', { name: openLabel }).click()
   await page.waitForURL(`**${expectedPath}`, { timeout: 30_000 })

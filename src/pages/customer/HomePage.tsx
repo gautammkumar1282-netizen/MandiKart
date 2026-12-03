@@ -13,6 +13,7 @@ import {
 import { useData } from '../../context/DataContext'
 import { usePageTitle } from '../../hooks/usePageTitle'
 import { ProductCard } from '../../components/customer/ProductCard'
+import { InstallPrompt } from '../../components/customer/InstallPrompt'
 import { Button } from '../../components/ui/Button'
 import { Notice } from '../../components/ui/Notice'
 import { SectionHeading } from '../../components/ui/Card'
@@ -241,6 +242,7 @@ export function HomePage() {
           </div>
         </div>
       </section>
+      <InstallPrompt />
     </div>
   )
 }

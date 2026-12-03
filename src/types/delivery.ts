@@ -22,7 +22,6 @@ export interface PayModelDetails {
 export interface EmployeeInput {
   name: string
   phone: string
-  email: string
   vehicle: string
   isActive: boolean
   isOnDuty: boolean

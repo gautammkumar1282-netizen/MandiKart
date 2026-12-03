@@ -9,7 +9,7 @@ export function AdminAuthLayout() {
       subtitle="Owner console"
       backTo={null}
       footerLeft="MandiKart Partner"
-      footerRight="Owner console · Supabase"
+      footerRight="Owner console"
     />
   )
 }

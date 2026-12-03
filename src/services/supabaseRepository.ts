@@ -917,7 +917,6 @@ export async function saveEmployee(input: {
   id?: string
   name: string
   phone: string
-  email: string
   vehicle: string
   isActive: boolean
   isOnDuty: boolean
