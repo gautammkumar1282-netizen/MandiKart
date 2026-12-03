@@ -17,7 +17,7 @@ import type {
   RazorpayVerificationResult,
   WorkspaceData,
 } from '../services/supabaseRepository'
-import { errorMessage } from '../lib/supabase'
+import { errorMessage, getSupabase } from '../lib/supabase'
 import { pickAutoRider, rankAvailableRiders } from '../lib/assignment'
 import type {
   Address,
@@ -39,7 +39,31 @@ import type {
   StoreSettings,
 } from '../types'
 
+/**
+ * Tables watched by the live connection. Every workspace screen reads from the
+ * same snapshot, so one broadcast refreshes orders, stock, expenses, signups and
+ * store settings together.
+ */
+const REALTIME_TABLES = [
+  'orders',
+  'order_items',
+  'order_events',
+  'profiles',
+  'addresses',
+  'products',
+  'categories',
+  'store_settings',
+  'expenses',
+  'delivery_employees',
+  'delivery_compensation',
+  'delivery_locations',
+  'mandi_purchases',
+  'mandi_purchase_items',
+  'inventory_movements',
+] as const
+
 interface DataContextValue {
+  isLive: boolean
   categories: WorkspaceData['categories']
   products: Product[]
   customers: Customer[]
@@ -111,6 +135,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
   const [database, setDatabase] = useState<WorkspaceData | null>(null)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [attempt, setAttempt] = useState(0)
+  const [isLive, setIsLive] = useState(false)
 
   useEffect(() => {
     let cancelled = false
@@ -142,6 +167,42 @@ export function DataProvider({ children }: { children: ReactNode }) {
     setDatabase(loaded)
     return loaded
   }, [session])
+
+  // Live workspace: any change made by the owner, a rider or a customer reloads
+  // the shared snapshot once, so expenses, stock, orders and new signups appear
+  // without pressing refresh.
+  useEffect(() => {
+    const supabase = getSupabase()
+    if (!supabase) return
+
+    let active = true
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const channel = supabase.channel(`mandikart-workspace-${session?.userId ?? 'guest'}`)
+
+    function scheduleRefresh() {
+      if (!active) return
+      if (timer) clearTimeout(timer)
+      timer = setTimeout(() => {
+        timer = undefined
+        void refresh().catch(() => {})
+      }, 500)
+    }
+
+    for (const table of REALTIME_TABLES) {
+      channel.on('postgres_changes', { event: '*', schema: 'public', table }, scheduleRefresh)
+    }
+
+    channel.subscribe((status) => {
+      if (active) setIsLive(status === 'SUBSCRIBED')
+    })
+
+    return () => {
+      active = false
+      if (timer) clearTimeout(timer)
+      setIsLive(false)
+      void supabase.removeChannel(channel)
+    }
+  }, [session, refresh])
 
   const saveProduct = useCallback(
     async (input: ProductInput, id?: string) => {
@@ -448,6 +509,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
   const value = useMemo<DataContextValue | null>(() => {
     if (!database) return null
     return {
+      isLive,
       categories: database.categories,
       products: database.products,
       customers: database.customers,
@@ -494,6 +556,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
     }
   }, [
     database,
+    isLive,
     saveProduct,
     setProductAvailability,
     archiveProduct,

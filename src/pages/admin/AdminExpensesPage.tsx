@@ -13,6 +13,7 @@ import { EmptyState } from '../../components/ui/EmptyState'
 import { Modal } from '../../components/ui/Modal'
 import { Input, Select } from '../../components/ui/Input'
 import { Notice } from '../../components/ui/Notice'
+import { LiveBadge } from '../../components/ui/LiveBadge'
 import { dateInputValue, formatCurrency, formatDate, isWithinRange, pluralize } from '../../lib/utils'
 import type { ExpenseCategory, ExpenseInput } from '../../types'
 
@@ -29,7 +30,7 @@ const categoryLabels = Object.fromEntries(categories.map((category) => [category
 
 export function AdminExpensesPage() {
   usePageTitle('Expenses')
-  const { expenses, saveExpense, deleteExpense } = useData()
+  const { expenses, saveExpense, deleteExpense, isLive } = useData()
   const { toast, confirm } = useFeedback()
   const [query, setQuery] = useState('')
   const [category, setCategory] = useState<'all' | ExpenseCategory>('all')
@@ -121,8 +122,13 @@ export function AdminExpensesPage() {
       <PageHeader
         eyebrow="Money"
         title="Store expenses"
-        description="Track packaging, salaries, rent and other running costs. Mandi purchases are recorded separately."
-        actions={<Button onClick={() => { reset(); setOpen(true) }}><Plus className="h-4 w-4" /> Add expense</Button>}
+        description="Track packaging, salaries, rent and other running costs. Mandi purchases are recorded separately. Changes sync live across devices."
+        actions={
+          <div className="flex flex-wrap items-center gap-2">
+            <LiveBadge live={isLive} />
+            <Button onClick={() => { reset(); setOpen(true) }}><Plus className="h-4 w-4" /> Add expense</Button>
+          </div>
+        }
       />
 
       <div className="mb-5 grid gap-3 sm:grid-cols-3">

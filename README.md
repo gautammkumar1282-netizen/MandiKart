@@ -48,14 +48,17 @@ Alternatively, in a fresh hosted project, run these files in the Supabase SQL ed
 10. `supabase/migrations/202611260001_payment_method_razorpay.sql`
 11. `supabase/migrations/202611260002_gateway_maps_otp.sql`
 12. `supabase/migrations/202611300001_preassign_delivery_partner.sql`
-13. `supabase/seed.sql`
-14. `supabase/storage.sql`
+13. `supabase/migrations/202612030001_realtime_workspace.sql`
+14. `supabase/seed.sql`
+15. `supabase/storage.sql`
 
 `supabase/seed.sql` creates the store settings, the Vegetables category, and 22 sample vegetables. It is safe to run again.
 
 `202611260002_gateway_maps_otp.sql` is additive. Until it is applied, the app keeps working with cash on delivery, address text, and the legacy delivery OTP. Apply it to enable Razorpay capture, map pins, rider live location, and the hardened OTP flow.
 
 `202611300001_preassign_delivery_partner.sql` is additive. It lets the owner assign a delivery partner as soon as an order is placed or confirmed, before packing. Until it is applied, assignment still works from the packed stage onward; the app shows a clear migration hint if someone tries to pre-assign earlier.
+
+`202612030001_realtime_workspace.sql` adds the workspace tables to the `supabase_realtime` publication so expenses, signups, stock and orders broadcast changes. Without it the app still works, but screens only refresh after an action or a page reload.
 
 The app also works if the latest migrations are missing: optional columns, tables, and RPCs fall back to the previous behaviour instead of crashing.
 
@@ -191,6 +194,8 @@ npm run riders:migrate
   has offered a real install prompt, so its button opens the native install flow instead of a dead
   fallback. On iOS, where no install API exists, the card explains Safari's Share > Add to Home
   Screen flow. The owner console is intentionally not installable.
+- Orders, stock, mandi purchases, expenses, signups and store settings sync live through Supabase Realtime. A change made on one device appears on every open owner, rider or customer screen without reloading.
+- **Signups** lists every new customer with name, email, mobile number, join date and order history. The owner can search by date, copy the email or mobile list, export a CSV, or open a prefilled WhatsApp/email offer for that customer.
 - The owner manages products, stock, mandi purchases, orders, rider assignment, delivery employees, customers, payment verification, expenses, reports, and store/delivery settings. Product photos can be uploaded from the product form (drag and drop) to the public `products` bucket, or chosen from the bundled sample photos.
 - Packing an order auto-assigns the least busy on-duty rider. The owner can also auto-assign every packed order from the delivery board, pick a rider manually, or change the rider until the rider confirms pickup. Riders whose duty toggle is off never receive automatic assignments.
 - A delivery partner can be pre-assigned before the order is confirmed or packed. The rider is stored on the order, the customer-facing status stays unchanged, and the order becomes `assigned` when it is packed.

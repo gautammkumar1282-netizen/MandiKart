@@ -14,6 +14,7 @@ import { AdminOrderDetailsPage } from './pages/admin/AdminOrderDetailsPage'
 import { AdminDeliveryPage } from './pages/admin/AdminDeliveryPage'
 import { AdminEmployeesPage } from './pages/admin/AdminEmployeesPage'
 import { AdminCustomersPage } from './pages/admin/AdminCustomersPage'
+import { AdminSignupsPage } from './pages/admin/AdminSignupsPage'
 import { AdminPaymentsPage } from './pages/admin/AdminPaymentsPage'
 import { AdminExpensesPage } from './pages/admin/AdminExpensesPage'
 import { AdminReportsPage } from './pages/admin/AdminReportsPage'
@@ -48,6 +49,7 @@ export function AdminApp() {
         <Route path="delivery" element={<AdminDeliveryPage />} />
         <Route path="employees" element={<AdminEmployeesPage />} />
         <Route path="customers" element={<AdminCustomersPage />} />
+        <Route path="signups" element={<AdminSignupsPage />} />
         <Route path="payments" element={<AdminPaymentsPage />} />
         <Route path="expenses" element={<AdminExpensesPage />} />
         <Route path="reports" element={<AdminReportsPage />} />

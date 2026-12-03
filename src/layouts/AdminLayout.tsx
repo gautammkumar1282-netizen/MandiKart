@@ -16,6 +16,7 @@ import {
   ShoppingCart,
   Store,
   Truck,
+  UserPlus,
   Users,
   Wallet,
   X,
@@ -56,6 +57,7 @@ const groups: Array<{ title: string; items: NavItem[] }> = [
     title: 'Business',
     items: [
       { label: 'Customers', to: '/admin/customers', icon: Users },
+      { label: 'Signups', to: '/admin/signups', icon: UserPlus },
       { label: 'Employees', to: '/admin/employees', icon: Truck },
       { label: 'Payments', to: '/admin/payments', icon: CreditCard },
       { label: 'Expenses', to: '/admin/expenses', icon: Wallet },
