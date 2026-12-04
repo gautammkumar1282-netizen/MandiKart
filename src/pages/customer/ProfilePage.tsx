@@ -101,6 +101,20 @@ export function ProfilePage() {
     if (installing) return
     if (!canInstall) {
       setShowInstallHelp(true)
+      // iOS has no programmatic install API. Opening the Share sheet is the
+      // closest direct action: "Add to Home Screen" lives inside it.
+      if (isIos && typeof navigator.share === 'function') {
+        // The share sheet itself is the feedback. Do not hold the button in a
+        // loading state while it is open, and ignore a cancelled share.
+        void navigator
+          .share({
+            title: 'MandiKart',
+            text: 'Fresh vegetables from the mandi, delivered to your door.',
+            url: window.location.origin,
+          })
+          .catch(() => {})
+        return
+      }
       toast.info(
         isIos
           ? 'Tap the Share button in Safari, then choose "Add to Home Screen".'
@@ -229,12 +243,12 @@ export function ProfilePage() {
             ) : (
               <>
                 <Button className="mt-3 w-full" onClick={() => void handleInstall()} loading={installing}>
-                  <Download className="h-4 w-4" /> {canInstall ? 'Install app' : 'How to install'}
+                  <Download className="h-4 w-4" /> Install app
                 </Button>
                 {!canInstall && showInstallHelp ? (
                   <p className="mt-2 rounded-xl bg-cream p-3 text-[11px] leading-relaxed text-muted">
                     {isIos
-                      ? 'Tap the Share button in Safari, then choose “Add to Home Screen”.'
+                      ? 'Choose “Add to Home Screen” in the Share sheet. If that option is missing, open this page in Safari and use Share → Add to Home Screen.'
                       : 'Open the browser menu and choose “Install app” or “Add to Home screen”.'}
                   </p>
                 ) : null}
