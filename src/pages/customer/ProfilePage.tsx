@@ -36,6 +36,7 @@ export function ProfilePage() {
   const navigate = useNavigate()
   const { canInstall, installed, isIos, install } = useInstallPrompt()
   const [installing, setInstalling] = useState(false)
+  const [showInstallHelp, setShowInstallHelp] = useState(false)
 
   const customer = session ? customers.find((entry) => entry.id === session.userId) : undefined
   const customerOrders = useMemo(
@@ -97,7 +98,16 @@ export function ProfilePage() {
   }
 
   async function handleInstall() {
-    if (!canInstall || installing) return
+    if (installing) return
+    if (!canInstall) {
+      setShowInstallHelp(true)
+      toast.info(
+        isIos
+          ? 'Tap the Share button in Safari, then choose "Add to Home Screen".'
+          : 'Open the browser menu and choose "Install app" or "Add to Home screen".',
+      )
+      return
+    }
     setInstalling(true)
     const outcome = await install()
     setInstalling(false)
@@ -106,6 +116,7 @@ export function ProfilePage() {
     } else if (outcome === 'dismissed') {
       toast.info('Install cancelled. You can install any time from the browser menu.')
     } else {
+      setShowInstallHelp(true)
       toast.info('Open the browser menu and choose Install app or Add to Home screen.')
     }
   }
@@ -215,18 +226,19 @@ export function ProfilePage() {
             </p>
             {installed ? (
               <Notice tone="success" className="mt-3">MandiKart is installed on this device.</Notice>
-            ) : canInstall ? (
-              <Button className="mt-3 w-full" onClick={() => void handleInstall()} loading={installing}>
-                <Download className="h-4 w-4" /> Install app
-              </Button>
-            ) : isIos ? (
-              <p className="mt-3 rounded-xl bg-cream p-3 text-[11px] leading-relaxed text-muted">
-                Tap the Share button in Safari, then choose “Add to Home Screen”.
-              </p>
             ) : (
-              <p className="mt-3 rounded-xl bg-cream p-3 text-[11px] leading-relaxed text-muted">
-                Open the browser menu and choose “Install app” or “Add to Home screen”.
-              </p>
+              <>
+                <Button className="mt-3 w-full" onClick={() => void handleInstall()} loading={installing}>
+                  <Download className="h-4 w-4" /> {canInstall ? 'Install app' : 'How to install'}
+                </Button>
+                {!canInstall && showInstallHelp ? (
+                  <p className="mt-2 rounded-xl bg-cream p-3 text-[11px] leading-relaxed text-muted">
+                    {isIos
+                      ? 'Tap the Share button in Safari, then choose “Add to Home Screen”.'
+                      : 'Open the browser menu and choose “Install app” or “Add to Home screen”.'}
+                  </p>
+                ) : null}
+              </>
             )}
           </Card>
 
