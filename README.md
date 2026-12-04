@@ -105,7 +105,7 @@ SMTP_ADMIN_EMAIL=hello@your-domain.com
 ```bash
 supabase functions deploy admin-employee
 supabase functions deploy admin-set-role
-supabase functions deploy login
+supabase functions deploy login --no-verify-jwt
 supabase functions deploy razorpay-create
 supabase functions deploy razorpay-verify
 supabase functions deploy razorpay-webhook --no-verify-jwt
@@ -115,7 +115,9 @@ Or deploy all six at once with `npm run functions:deploy` after `npx supabase lo
 
 `login` lets a customer sign in with a mobile number. It resolves the number to the
 account on the server, verifies the password through Supabase Auth, and returns only the
-session tokens, so account emails are never exposed to the browser.
+session tokens, so account emails are never exposed to the browser. Deploy it with
+`--no-verify-jwt` so an expired token left in the browser cannot block a fresh sign-in; the
+function still verifies the password and applies its own attempt throttle.
 
 These functions verify the caller's `admin` profile with the service-role key. Supabase provides `SUPABASE_URL`, `SUPABASE_ANON_KEY`, and `SUPABASE_SERVICE_ROLE_KEY` to deployed functions automatically. Never put the service-role key in the browser or a `VITE_` variable.
 
