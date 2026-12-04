@@ -12,16 +12,22 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { ScreenLoading } from '../components/ui'
 import {
   errorMessage,
+  functionErrorMessage,
   getSupabase,
   isSupabaseConfigured,
 } from '../lib/supabase'
+import { platform } from '../lib/platform'
+import { readStorage, removeStorage, writeStorage } from '../lib/storage'
 import * as repo from '../services/supabaseRepository'
 import { riderLoginEmail } from '../lib/riderAuth'
 import type { AuthSession, UserRole } from '../types'
 
 interface LoginInput {
   role: UserRole
-  /** Customer/admin sign-in address. Riders use `phone` instead. */
+  /**
+   * Customer/admin sign-in address. Customers may enter an email or a mobile
+   * number here; a number is resolved to its account on the server.
+   */
   email?: string
   /** Rider mobile number. Resolved to the private rider login address. */
   phone?: string
@@ -80,6 +86,32 @@ function sessionFromProfile(profile: ProfileRow): AuthSession {
   }
 }
 
+// Supabase already persists the auth tokens. This mirrors the resolved profile
+// as well, so a slow or offline profile request does not throw the user back to
+// the sign-in screen on every visit.
+const PROFILE_CACHE_KEY = `sabzi.auth-profile.${platform}.v1`
+const PROFILE_CACHE_MS = 90 * 24 * 60 * 60 * 1000
+
+interface CachedProfile {
+  session: AuthSession | null
+  savedAt: number
+}
+
+function cacheSession(next: AuthSession | null): void {
+  if (!next) {
+    removeStorage(PROFILE_CACHE_KEY)
+    return
+  }
+  writeStorage<CachedProfile>(PROFILE_CACHE_KEY, { session: next, savedAt: Date.now() })
+}
+
+function readCachedSession(): AuthSession | null {
+  const cached = readStorage<CachedProfile>(PROFILE_CACHE_KEY, { session: null, savedAt: 0 })
+  if (!cached.session || !cached.savedAt) return null
+  if (Date.now() - cached.savedAt > PROFILE_CACHE_MS) return null
+  return cached.session
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<AuthSession | null>(null)
   const [loading, setLoading] = useState(() => isSupabaseConfigured())
@@ -94,6 +126,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const run = ++sequence.current
       if (!userId) {
         if (active && run === sequence.current) {
+          cacheSession(null)
           setSession(null)
           setLoading(false)
         }
@@ -105,15 +138,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (!active || run !== sequence.current) return
         if (!profile.is_active) {
           await supabase.auth.signOut()
+          cacheSession(null)
           setSession(null)
           setLoading(false)
           return
         }
-        setSession(sessionFromProfile(profile))
+        const next = sessionFromProfile(profile)
+        cacheSession(next)
+        setSession(next)
       } catch {
         if (!active || run !== sequence.current) return
-        await supabase.auth.signOut()
-        setSession(null)
+        // A network hiccup should not sign the user out. Reuse the cached
+        // profile for this account and keep the token for the next visit.
+        const cached = readCachedSession()
+        setSession(cached && cached.userId === userId ? cached : null)
       } finally {
         if (active && run === sequence.current) setLoading(false)
       }
@@ -142,27 +180,55 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     async ({ role, email, phone, password }: LoginInput): Promise<AuthSession> => {
       const supabase = getSupabase()
       if (!supabase) throw new Error('Supabase is not configured.')
-      const address = phone
-        ? riderLoginEmail(phone)
-        : (email ?? '').trim().toLowerCase()
-      if (!address) {
-        throw new Error(role === 'delivery' ? 'Enter your mobile number.' : 'Enter your email address.')
+      const identifier = (phone ?? email ?? '').trim()
+      if (!identifier) {
+        throw new Error(
+          role === 'delivery' ? 'Enter your mobile number.' : 'Enter your email or mobile number.',
+        )
       }
-      const { data, error } = await supabase.auth.signInWithPassword({
-        email: address,
-        password,
-      })
-      if (error) throw new Error(errorMessage(error, 'Sign in failed.'))
-      const profile = await loadProfile(supabase, data.user.id)
+
+      // Customers may sign in with an email or the mobile number saved on their
+      // account. The server resolves the number so account emails stay private.
+      const usePhoneLookup = role === 'customer' && !identifier.includes('@')
+      if (usePhoneLookup) {
+        const { data, error } = await supabase.functions.invoke('login', {
+          body: { identifier, password, role },
+        })
+        if (error) throw new Error(await functionErrorMessage(error, 'Sign in failed.'))
+        const tokens = data as { access_token?: string; refresh_token?: string }
+        if (!tokens?.access_token || !tokens.refresh_token) {
+          throw new Error('Sign in failed. Try again.')
+        }
+        const { error: sessionError } = await supabase.auth.setSession({
+          access_token: tokens.access_token,
+          refresh_token: tokens.refresh_token,
+        })
+        if (sessionError) throw new Error(errorMessage(sessionError, 'Sign in failed.'))
+      } else {
+        const address = phone ? riderLoginEmail(phone) : identifier.toLowerCase()
+        const { error } = await supabase.auth.signInWithPassword({
+          email: address,
+          password,
+        })
+        if (error) throw new Error(errorMessage(error, 'Sign in failed.'))
+      }
+
+      const { data: userData, error: userError } = await supabase.auth.getUser()
+      if (userError || !userData.user) throw new Error('Sign in failed. Try again.')
+
+      const profile = await loadProfile(supabase, userData.user.id)
       if (!profile.is_active) {
         await supabase.auth.signOut()
+        cacheSession(null)
         throw new Error('This account is inactive. Contact the store owner.')
       }
       if (profile.role !== role) {
         await supabase.auth.signOut()
+        cacheSession(null)
         throw new Error(`This account is registered as ${profile.role}, not ${role}.`)
       }
       const next = sessionFromProfile(profile)
+      cacheSession(next)
       setSession(next)
       return next
     },
@@ -195,6 +261,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         throw new Error('Public signup can only create customer accounts.')
       }
       const next = sessionFromProfile(profile)
+      cacheSession(next)
       setSession(next)
       return next
     },
@@ -204,6 +271,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const logout = useCallback(async () => {
     const supabase = getSupabase()
     if (supabase) await supabase.auth.signOut()
+    cacheSession(null)
     setSession(null)
   }, [])
 
@@ -218,7 +286,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const supabase = getSupabase()
       if (!supabase) return
       const profile = await loadProfile(supabase, session.userId)
-      setSession(sessionFromProfile(profile))
+      const next = sessionFromProfile(profile)
+      cacheSession(next)
+      setSession(next)
     },
     [session],
   )

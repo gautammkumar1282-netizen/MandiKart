@@ -105,12 +105,17 @@ SMTP_ADMIN_EMAIL=hello@your-domain.com
 ```bash
 supabase functions deploy admin-employee
 supabase functions deploy admin-set-role
+supabase functions deploy login
 supabase functions deploy razorpay-create
 supabase functions deploy razorpay-verify
 supabase functions deploy razorpay-webhook --no-verify-jwt
 ```
 
-Or deploy all five at once with `npm run functions:deploy` after `npx supabase login`.
+Or deploy all six at once with `npm run functions:deploy` after `npx supabase login`.
+
+`login` lets a customer sign in with a mobile number. It resolves the number to the
+account on the server, verifies the password through Supabase Auth, and returns only the
+session tokens, so account emails are never exposed to the browser.
 
 These functions verify the caller's `admin` profile with the service-role key. Supabase provides `SUPABASE_URL`, `SUPABASE_ANON_KEY`, and `SUPABASE_SERVICE_ROLE_KEY` to deployed functions automatically. Never put the service-role key in the browser or a `VITE_` variable.
 
@@ -169,13 +174,15 @@ storefront, and real rider accounts through **Delivery employees** in the owner 
 
 | Workspace | Login | Password |
 | --- | --- | --- |
-| Customer | `asha@demo.sabzi.test` | `demo123` |
+| Customer | `asha@demo.sabzi.test` or mobile `9876543210` | `demo123` |
 | Owner | `owner@demo.sabzi.test` | `admin123` |
 | Delivery | mobile `9000000002` | `rider123` |
 
 The seed script creates the Auth users and profiles, two customer addresses, an on-duty rider, an assigned COD order, a delivered UPI order, and a new placed order. It does not delete existing orders. Sign in with the credentials above.
 
-Riders sign in with the mobile number and password assigned in **Delivery employees**. The owner can set or reset a rider password there. Customers update their own name and email from **Account > Profile**.
+Customers sign in with either the email address or the mobile number saved on their account. Riders sign in with the mobile number and password assigned in **Delivery employees**. The owner can set or reset a rider password there. Customers update their own name and email from **Account > Profile**.
+
+Supabase keeps each platform's auth token in local storage (`sabzi-auth-customer`, `sabzi-auth-admin`, `sabzi-auth-delivery`), and the app mirrors the resolved profile next to it. A customer or rider stays signed in across visits, offline reloads and app restarts until they sign out; a failed profile request never forces a fresh login.
 
 If a project already has riders created with an email address, run the one-time migration after
 deploying the updated `admin-employee` function:
@@ -389,7 +396,7 @@ public/
   _redirects      one-site SPA fallback (per-app builds rewrite it)
   manifest*.webmanifest, *-sw.js, icons
 supabase/
-  functions/    admin-employee and admin-set-role Edge Functions
+  functions/    admin-employee, admin-set-role, login and Razorpay Edge Functions
   migrations/   schema, RPCs, and RLS
   storage.sql   products bucket and storage policies
   tests/        pgTAP access-control tests

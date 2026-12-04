@@ -25,3 +25,18 @@
   for = "/delivery-sw.js"
   [headers.values]
     Cache-Control = "no-cache"
+
+# Chrome reads the manifest on every visit to decide whether the app is
+# installable. Serve it with an explicit type and a short cache so a redeploy
+# is picked up quickly.
+[[headers]]
+  for = "/manifest.webmanifest"
+  [headers.values]
+    Content-Type = "application/manifest+json"
+    Cache-Control = "public, max-age=3600"
+
+[[headers]]
+  for = "/manifest-rider.webmanifest"
+  [headers.values]
+    Content-Type = "application/manifest+json"
+    Cache-Control = "public, max-age=3600"

@@ -1,9 +1,11 @@
 import { useState, type FormEvent } from 'react'
 import { Link, NavLink, useNavigate } from 'react-router-dom'
-import { MapPin, Search, ShoppingBasket, UserRound } from 'lucide-react'
+import { Download, MapPin, Search, ShoppingBasket, UserRound } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
 import { useCart } from '../../context/CartContext'
 import { useData } from '../../context/DataContext'
+import { useFeedback } from '../ui/Feedback'
+import { useInstallPrompt } from '../../hooks/useInstallPrompt'
 import { cn } from '../../lib/utils'
 import { Logo } from '../ui/Logo'
 
@@ -17,12 +19,30 @@ export function CustomerHeader() {
   const { settings } = useData()
   const { itemCount } = useCart()
   const { session, logout } = useAuth()
+  const { canInstall, installed, install } = useInstallPrompt()
+  const { toast } = useFeedback()
   const navigate = useNavigate()
   const [query, setQuery] = useState('')
+  const [installing, setInstalling] = useState(false)
 
   function submitSearch(event: FormEvent) {
     event.preventDefault()
     navigate(query.trim() ? `/search?q=${encodeURIComponent(query.trim())}` : '/search')
+  }
+
+  async function handleInstall() {
+    if (installing) return
+    if (!canInstall) {
+      toast.info('Open the browser menu and choose "Install app" or "Add to Home screen".')
+      return
+    }
+    setInstalling(true)
+    const outcome = await install()
+    setInstalling(false)
+    if (outcome === 'accepted') toast.success('MandiKart is installing on this device.')
+    else if (outcome === 'unavailable') {
+      toast.info('Open the browser menu and choose "Install app" or "Add to Home screen".')
+    }
   }
 
   return (
@@ -80,6 +100,18 @@ export function CustomerHeader() {
           </form>
 
           <div className="ml-auto flex items-center gap-1.5 lg:ml-0">
+            {!installed ? (
+              <button
+                type="button"
+                onClick={() => void handleInstall()}
+                disabled={installing}
+                className="flex h-10 w-10 items-center justify-center rounded-xl text-ink transition hover:bg-cream disabled:opacity-60"
+                aria-label="Install the MandiKart app"
+                title="Install the MandiKart app"
+              >
+                <Download className="h-5 w-5" />
+              </button>
+            ) : null}
             <Link
               to="/search"
               className="flex h-10 w-10 items-center justify-center rounded-xl text-ink hover:bg-cream lg:hidden"

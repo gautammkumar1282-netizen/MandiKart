@@ -4,7 +4,7 @@ import { useInstallPrompt } from '../../hooks/useInstallPrompt'
 import { readStorage, writeStorage } from '../../lib/storage'
 import { cn } from '../../lib/utils'
 
-const DEFAULT_DISMISS_KEY = 'sabzi.install-prompt-dismissed.v1'
+const DEFAULT_DISMISS_KEY = 'sabzi.install-prompt-dismissed.v2'
 const DISMISS_COOLDOWN_MS = 7 * 24 * 60 * 60 * 1000
 
 function dismissedRecently(key: string): boolean {
@@ -29,21 +29,22 @@ export function InstallPrompt({
   const [showHint, setShowHint] = useState(false)
   const [installing, setInstalling] = useState(false)
 
-  // Never advertise an install that the browser cannot perform. On Android and
-  // desktop the card only appears after Chrome hands us a real install prompt;
-  // iOS has no such API, so it gets the Share-sheet instructions instead.
-  const eligible = !installed && !dismissed && (canInstall || isIos)
+  // Chrome only fires beforeinstallprompt after its own installability checks,
+  // so waiting for it hid the card on browsers and networks where the event is
+  // delayed or never arrives. Show the card to every visitor who has not
+  // installed yet, and fall back to the browser's own install menu.
+  const eligible = !installed && !dismissed
+  const manual = !canInstall
 
   useEffect(() => {
     if (!eligible) return
-    const timer = window.setTimeout(() => setReady(true), 1800)
+    const timer = window.setTimeout(() => setReady(true), 1200)
     return () => window.clearTimeout(timer)
   }, [eligible])
 
   if (!eligible || !ready) return null
 
-  const iosOnly = isIos && !canInstall
-  const hintVisible = showHint || iosOnly
+  const hintVisible = showHint || manual
 
   function dismiss() {
     writeStorage(dismissKey, Date.now())
@@ -54,6 +55,7 @@ export function InstallPrompt({
     if (installing) return
     if (!canInstall) {
       setShowHint(true)
+      dismiss()
       return
     }
     setInstalling(true)
@@ -106,8 +108,9 @@ export function InstallPrompt({
               </span>
             ) : (
               <span>
-                Open the browser menu (<strong>⋮</strong>) and choose{' '}
-                <strong>Install app</strong> or <strong>Add to Home screen</strong>.
+                Open the browser menu (<strong>⋮</strong> or <strong>⋯</strong>) and choose{' '}
+                <strong>Install app</strong> or <strong>Add to Home screen</strong>. On a computer,
+                use the install icon in the address bar.
               </span>
             )}
           </p>
@@ -120,7 +123,7 @@ export function InstallPrompt({
           className="mt-2.5 inline-flex min-h-10 w-full items-center justify-center gap-1.5 rounded-xl bg-brand-700 px-3 text-xs font-bold text-white transition hover:bg-brand-800 disabled:opacity-70"
         >
           <Download className="h-4 w-4" />
-          {installing ? 'Opening install…' : iosOnly ? 'How to install' : 'Install app'}
+          {installing ? 'Opening install…' : canInstall ? 'Install app' : 'Got it'}
         </button>
       </div>
     </div>

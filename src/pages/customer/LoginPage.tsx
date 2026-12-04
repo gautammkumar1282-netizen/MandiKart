@@ -1,13 +1,13 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import { ArrowRight, KeyRound, Mail } from 'lucide-react'
+import { ArrowRight, KeyRound, UserRound } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
 import { useFeedback } from '../../components/ui/Feedback'
 import { usePageTitle } from '../../hooks/usePageTitle'
 import { Button } from '../../components/ui/Button'
 import { Input, Checkbox } from '../../components/ui/Input'
 import { Notice } from '../../components/ui/Notice'
-import { isValidEmail, validatePassword } from '../../lib/validation'
+import { isValidEmail, isValidPhone, validatePassword } from '../../lib/validation'
 
 export function LoginPage() {
   usePageTitle('Customer sign in')
@@ -18,7 +18,7 @@ export function LoginPage() {
   const redirectParam = searchParams.get('redirect')
   const redirect = redirectParam?.startsWith('/') && !redirectParam.startsWith('//') ? redirectParam : '/account'
 
-  const [email, setEmail] = useState('')
+  const [identifier, setIdentifier] = useState('')
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
   const [errors, setErrors] = useState<Record<string, string>>({})
@@ -31,7 +31,18 @@ export function LoginPage() {
   async function handleSubmit(event: FormEvent) {
     event.preventDefault()
     const nextErrors: Record<string, string> = {}
-    if (!isValidEmail(email)) nextErrors.email = 'Enter a valid email address.'
+    const value = identifier.trim()
+    if (value.includes('@')) {
+      if (!isValidEmail(value)) nextErrors.identifier = 'Enter a valid email address.'
+    } else {
+      const digits = value
+        .replace(/\D/g, '')
+        .replace(/^91(?=\d{10}$)/, '')
+        .replace(/^0(?=\d{10}$)/, '')
+      if (!isValidPhone(digits)) {
+        nextErrors.identifier = 'Enter a valid email address or 10-digit mobile number.'
+      }
+    }
     const passwordError = validatePassword(password)
     if (passwordError) nextErrors.password = passwordError
     setErrors(nextErrors)
@@ -39,7 +50,7 @@ export function LoginPage() {
 
     setSubmitting(true)
     try {
-      await login({ role: 'customer', email, password })
+      await login({ role: 'customer', email: value, password })
       toast.success('Signed in. Your saved addresses and orders are ready.')
       navigate(redirect, { replace: true })
     } catch (error) {
@@ -71,7 +82,8 @@ export function LoginPage() {
       </div>
       <h1 className="mt-2 text-3xl font-extrabold tracking-tight text-ink">Welcome back.</h1>
       <p className="mt-2 text-sm leading-relaxed text-muted">
-        Sign in to check out, track an order and keep your delivery addresses together.
+        Sign in with your email or the mobile number you registered with. Your session stays
+        signed in on this device, so you can check out, track orders and keep your addresses together.
       </p>
 
       {redirectParam ? (
@@ -82,14 +94,14 @@ export function LoginPage() {
 
       <form onSubmit={handleSubmit} className="mt-5 space-y-4" noValidate>
         <Input
-          label="Email address"
-          type="email"
-          autoComplete="email"
-          placeholder="you@example.com"
-          value={email}
-          onChange={(event) => setEmail(event.target.value)}
-          error={errors.email}
-          leading={<Mail className="h-4 w-4" />}
+          label="Email or mobile number"
+          type="text"
+          autoComplete="username"
+          placeholder="you@example.com or 98765 43210"
+          value={identifier}
+          onChange={(event) => setIdentifier(event.target.value)}
+          error={errors.identifier}
+          leading={<UserRound className="h-4 w-4" />}
           required
         />
         <div>

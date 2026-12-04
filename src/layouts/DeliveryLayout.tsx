@@ -197,7 +197,7 @@ export function DeliveryLayout() {
       <InstallPrompt
         appName="MandiKart Rider"
         description="Install the rider app for assigned jobs, live location and handoff OTPs."
-        dismissKey="sabzi.install-prompt-rider-dismissed.v1"
+        dismissKey="sabzi.install-prompt-rider-dismissed.v2"
         raised
       />
 
