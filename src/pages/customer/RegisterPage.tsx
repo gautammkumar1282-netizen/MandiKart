@@ -13,6 +13,7 @@ import {
   validatePassword,
 } from '../../lib/validation'
 import { normalizePhone } from '../../lib/utils'
+import { isDuplicateAccountMessage } from '../../lib/authErrors'
 
 export function RegisterPage() {
   usePageTitle('Create a customer account')
@@ -32,6 +33,7 @@ export function RegisterPage() {
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [submitting, setSubmitting] = useState(false)
   const [pendingEmail, setPendingEmail] = useState<string | null>(null)
+  const [accountExists, setAccountExists] = useState(false)
 
   useEffect(() => {
     if (session?.role === 'customer') navigate(redirect, { replace: true })
@@ -59,7 +61,9 @@ export function RegisterPage() {
       toast.success('Account created. Welcome to MandiKart.')
       navigate(redirect, { replace: true })
     } catch (error) {
-      setErrors({ form: error instanceof Error ? error.message : 'Could not create the account.' })
+      const message = error instanceof Error ? error.message : 'Could not create the account.'
+      setErrors({ form: message })
+      setAccountExists(isDuplicateAccountMessage(message))
     } finally {
       setSubmitting(false)
     }
@@ -172,7 +176,19 @@ export function RegisterPage() {
           onChange={(event) => setShowPassword(event.target.checked)}
           className="text-xs"
         />
-        {errors.form ? <p className="text-xs font-semibold text-tomato" role="alert">{errors.form}</p> : null}
+        {errors.form ? (
+          <div className="rounded-xl border border-tomato/20 bg-tomato/5 p-3" role="alert">
+            <p className="text-xs font-semibold text-tomato">{errors.form}</p>
+            {accountExists ? (
+              <Link
+                to={`/login${redirectParam ? `?redirect=${encodeURIComponent(redirectParam)}` : ''}`}
+                className="mt-1 inline-block text-xs font-bold text-brand-700 hover:underline"
+              >
+                Sign in to your account
+              </Link>
+            ) : null}
+          </div>
+        ) : null}
         <Button type="submit" size="lg" className="w-full" loading={submitting}>
           Create account <ArrowRight className="h-4 w-4" />
         </Button>

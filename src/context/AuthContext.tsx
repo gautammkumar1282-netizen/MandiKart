@@ -17,6 +17,10 @@ import {
   isSupabaseConfigured,
 } from '../lib/supabase'
 import { platform } from '../lib/platform'
+import {
+  DUPLICATE_EMAIL_MESSAGE,
+  friendlySignupError,
+} from '../lib/authErrors'
 import { readStorage, removeStorage, writeStorage } from '../lib/storage'
 import * as repo from '../services/supabaseRepository'
 import { riderLoginEmail } from '../lib/riderAuth'
@@ -249,7 +253,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           },
         },
       })
-      if (error) throw new Error(errorMessage(error, 'Could not create the account.'))
+      if (error) throw new Error(friendlySignupError(error))
+      if (
+        data.user &&
+        Array.isArray(data.user.identities) &&
+        data.user.identities.length === 0
+      ) {
+        // Supabase does not reveal an existing email directly. It returns a
+        // placeholder user with no identities instead of creating a duplicate.
+        throw new Error(DUPLICATE_EMAIL_MESSAGE)
+      }
       if (!data.session || !data.user) {
         // The Supabase project requires email confirmation. The account exists,
         // so the page shows a "check your email" state instead of an error.
